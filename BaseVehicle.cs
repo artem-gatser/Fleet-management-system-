@@ -115,4 +115,21 @@ namespace Rental
             return $"{Model} (ID: {Id}, Заряд: {BatteryLevel}%, Пробег: {Mileage} км)";
         }
     }
+
+    public abstract class BaseVehicle : IComparable<BaseVehicle>
+    {
+        // ... существующие поля и методы ...
+
+        // Раннее связывание: метод не помечен virtual, выбор идёт по типу ссылки/переменной
+        public string GetBindingMode() => "BaseVehicle (раннее связывание)";
+
+        // Позднее связывание: выбор по фактическому типу объекта
+        public virtual string DescribeRole() => $"Транспортное средство: {Model}";
+
+        public int CompareTo(BaseVehicle other)
+        {
+            if (other == null) return 1;
+            return string.Compare(Model, other.Model, StringComparison.CurrentCulture);
+        }
+    }
 }
