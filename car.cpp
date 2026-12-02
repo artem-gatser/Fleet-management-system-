@@ -3,13 +3,13 @@
 
 namespace rental
 {
-	// Реализация конструктора с параметрами
-	Car::Car(std::uint64_t id, std::string_view model, double batteryLevel, double mileage, int passengerCapacity)
-		: BaseVehicle(id, model, batteryLevel, mileage)
-		, m_passengerCapacity{ passengerCapacity }
-	{
-		std::cout << "[Car] Constructor called for inventory #" << GetInventoryNumber() << "\n";
-	}
+    // Реализация конструктора с параметрами
+    Car::Car(std::uint64_t id, std::string_view model, double batteryLevel, double mileage, int passengerCapacity)
+        : BaseVehicle(id, model, batteryLevel, mileage)
+        , m_passengerCapacity{ passengerCapacity }
+    {
+        std::cout << "[Car] Constructor called for inventory #" << GetInventoryNumber() << "\n";
+    }
 
     // Конструктор глубокого копирования
     Car::Car(const Car& other)
@@ -42,21 +42,41 @@ namespace rental
         return BaseVehicle::Describe() + ", seats " + std::to_string(m_passengerCapacity);
     }
 
-	// Деструктор
-	Car::~Car()
-	{
-		std::cout << "[Car] Destructor called for inventory #" << GetInventoryNumber() << "\n";
-	}
+    // Деструктор
+    Car::~Car()
+    {
+        std::cout << "[Car] Destructor called for inventory #" << GetInventoryNumber() << "\n";
+    }
 
-	// Реализация чисто виртуального метода
-	double Car::CalculateServiceCost() const
-	{
-		// Расчет стоимости техобслуживания для легкового авто
-		return 1000.0 + (m_passengerCapacity * 1200.0);
-	}
+    // Реализация чисто виртуального метода
+    double Car::CalculateServiceCost() const
+    {
+        // Расчет стоимости техобслуживания для легкового авто
+        return 1000.0 + (m_passengerCapacity * 1200.0);
+    }
 
     int Car::GetPassengerCapacity() const
-	{
-		return m_passengerCapacity;
-	}
+    {
+        return m_passengerCapacity;
+    }
+
+    void Car::RentTo(std::string_view renterName, std::uint32_t renterExperienceYears)
+    {
+        m_isRented = true;
+        std::cout << "[Car] Rented #" << GetInventoryNumber()
+            << " to " << renterName
+            << " (experience: " << renterExperienceYears << " yrs)\n";
+    }
+
+    void Car::ReturnFromRent()
+    {
+        m_isRented = false;
+        std::cout << "[Car] Returned #" << GetInventoryNumber() << "\n";
+    }
+
+    bool Car::IsAvailableForRent() const
+    {
+        return !m_isRented && GetBatteryLevel() >= 20.0;
+    }
+
 }  // namespace rental

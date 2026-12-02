@@ -1,15 +1,18 @@
 #pragma once
 #include "BaseVehicle.hpp"
+#include "IRentable.hpp"
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
 
 namespace rental
 {
-	class Car : public BaseVehicle
+	class Car : public BaseVehicle, public IRentable
 	{
 	private:
 		int m_passengerCapacity{ 4 }; // Количество пассажирских мест — поле только для легковой машины
+		bool m_isRented{ false };	 // Состояние аренды для контракта IRentable 
 
 	public:
 		// Конструктор с параметрами
@@ -37,5 +40,10 @@ namespace rental
 
 		// Геттер количества пассажирских мест
 		[[nodiscard]] int GetPassengerCapacity() const;
+
+		// Реализация интерфейса IRentable
+		void RentTo(std::string_view renterName, std::uint32_t renterExperienceYears) override;
+		void ReturnFromRent() override;
+		[[nodiscard]] bool IsAvailableForRent() const override;
 	};
 }  // namespace rental

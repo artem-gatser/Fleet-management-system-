@@ -61,4 +61,24 @@ namespace rental
 	{
 		return m_loadCapacityTons;
 	}
+
+	void Truck::RentTo(std::string_view renterName, std::uint32_t renterExperienceYears)
+	{
+		m_isRented = true;
+		std::cout << "[Truck] Rented #" << GetInventoryNumber()
+			<< " to " << renterName
+			<< " (experience: " << renterExperienceYears << " yrs, payload: "
+			<< m_loadCapacityTons << " t)\n";
+	}
+
+	void Truck::ReturnFromRent()
+	{
+		m_isRented = false;
+		std::cout << "[Truck] Returned #" << GetInventoryNumber() << "\n";
+	}
+
+	bool Truck::IsAvailableForRent() const
+	{
+		return !m_isRented && GetBatteryLevel() >= 20.0;
+	}
 }  // namespace rental
