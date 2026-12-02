@@ -19,7 +19,7 @@ namespace Rental
             // Поддержка кириллицы в консоли
             OutputEncoding = System.Text.Encoding.UTF8;
 
-            // 1. Раннее и позднее связывание (new vs override)
+            // Раннее и позднее связывание (new vs override)
             WriteLine("\nРАННЕЕ И ПОЗДНЕЕ СВЯЗЫВАНИЕ");
             var bindingCar = new Car(301, "BMW i4", 90.0, 5000.0, 5);
             BaseVehicle baseRef = bindingCar;
@@ -27,16 +27,17 @@ namespace Rental
             WriteLine($"Через Car (GetBindingMode):         {bindingCar.GetBindingMode()}");
             WriteLine($"Через BaseVehicle (DescribeRole):   {baseRef.DescribeRole()}");
 
-            // 2. Проверка типа во время выполнения (is и as)
+            // Проверка типа во время выполнения (is и as)
             WriteLine("\nПРОВЕРКА ТИПА (is / as)");
-            if (baseRef is IRentable rentableCar)
+            if (baseRef is IRentable)
             {
-                WriteLine($"Объект {bindingCar.Model} реализует IRentable, доступен: {rentableCar.IsAvailableForRent}");
+                WriteLine($"Объект {bindingCar.Model} реализует IRentable, доступен: {bindingCar.IsAvailableForRent}");
             }
-            var asRentable = baseRef as IRentable;
-            WriteLine($"Результат приведения через as: {(asRentable != null ? "успешно" : "null")}");
 
-            // 3. Сортировка через стандартный интерфейс IComparable<BaseVehicle>
+            IRentable rentableCar = baseRef as IRentable;
+            WriteLine($"Результат приведения через as: {(rentableCar != null ? "успешно" : "null")}");
+
+            // Сортировка через стандартный интерфейс IComparable<BaseVehicle>
             WriteLine("\nСОРТИРОВКА ЧЕРЕЗ IComparable");
             BaseVehicle[] fleetForSort =
             {
@@ -50,18 +51,23 @@ namespace Rental
                 WriteLine($"  - {v.Model}");
             }
 
-            // 4. Конфигурирование поведения через интерфейс IRentalPricingPolicy
+            // Конфигурирование поведения через интерфейс IRentalPricingPolicy
             WriteLine("\nКОНФИГУРИРОВАНИЕ ПОВЕДЕНИЯ");
             IRentalPricingPolicy policy = new StandardPricingPolicy();
             WriteLine($"[{policy.PolicyName}] 5 дней по 4000: {policy.CalculateCost(4000.0, 5)}");
             policy = new DiscountPricingPolicy();
             WriteLine($"[{policy.PolicyName}] 5 дней по 4000: {policy.CalculateCost(4000.0, 5)}");
 
-            // 5. Исключения и обязательный блок finally
+            // Исключения и обязательный блок finally
             WriteLine("\nИСКЛЮЧЕНИЯ И FINALLY");
             int attempts = 0;
             try
             {
+                if (rentableCar == null)
+                {
+                    throw new RentalException("Объект не поддерживает интерфейс IRentable.");
+                }
+
                 attempts++;
                 rentableCar.RentTo("Елена", 5);
                 // Повторная выдача уже занятого авто вызовет RentalException

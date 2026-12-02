@@ -2,10 +2,14 @@ using System;
 
 namespace Rental
 {
-    // Класс закрыт от дальнейшего наследования через sealed
-    public sealed class Car : BaseVehicle
+    // Класс закрыт от дальнейшего наследования через sealed; наследует BaseVehicle и реализует IRentable
+    public sealed class Car : BaseVehicle, IRentable
     {
+        private bool _isRented;
+
         public int PassengerCapacity { get; }
+
+        public bool IsAvailableForRent => !_isRented && CanBeRented();
 
         public Car(ulong id, string model, double batteryLevel, double mileage, int passengerCapacity)
             : base(id, model, batteryLevel, mileage)
@@ -29,19 +33,6 @@ namespace Rental
 
         // Переопределение без вызова базового метода
         public override bool CanBeRented() => BatteryLevel >= 20.0;
-
-        // Переопределение с вызовом метода базового класса
-        public override string ToString()
-        {
-            return $"{base.ToString()}, Мест: {PassengerCapacity}";
-        }
-    }
-
-    public sealed class Car : BaseVehicle, IRentable
-    {
-        private bool _isRented;
-
-        public bool IsAvailableForRent => !_isRented && CanBeRented();
 
         // Скрывает метод базового класса (демонстрация раннего связывания в C#)
         public new string GetBindingMode() => "Car (скрыто через new)";
@@ -70,6 +61,10 @@ namespace Rental
             Console.WriteLine($"[car] Автомобиль {Model} возвращён из аренды.");
         }
 
-        // ... остальные методы Car ...
+        // Переопределение с вызовом метода базового класса
+        public override string ToString()
+        {
+            return $"{base.ToString()}, Мест: {PassengerCapacity}";
+        }
     }
 }
