@@ -1,4 +1,4 @@
-#include "vehicle.hpp"
+#include "BaseVehicle.hpp"
 #include <iostream>
 #include <utility>
 #include <memory>
@@ -147,8 +147,13 @@ namespace rental
         }
     }
 
+    std::string_view BaseVehicle::GetKind() const
+    {
+        return "BaseVehicle";
+    }
+
     // Проверка возможности аренды (заряд >= 20%)
-    bool BaseVehicle::CanBeRented()
+    bool BaseVehicle::CanBeRented() const
     {
         return m_batteryLevel >= 20.0;
     }

@@ -4,6 +4,13 @@
 
 namespace rental
 {
+
+	namespace
+	{
+		constexpr double kBaseTruckServiceCost = 5000.0;
+		constexpr double kServiceCostPerTon = 1200.0;
+	}
+
 	// Конструктор грузового автомобиля с параметрами
 	Truck::Truck(std::uint64_t id, std::string_view model, double batteryLevel, double mileage, double loadCapacityTons)
 		: BaseVehicle(id, model, batteryLevel, mileage)
@@ -53,12 +60,32 @@ namespace rental
 	// Расчет стоимости техобслуживания грузовика в зависимости от грузоподъемности
 	double Truck::CalculateServiceCost() const
 	{
-		return 5000.0 + (m_loadCapacityTons * 1200.0);
+		return kBaseTruckServiceCost + (m_loadCapacityTons * kServiceCostPerTon);
 	}
 
 	// Геттер грузоподъемности в тоннах
 	double Truck::GetLoadCapacityTons() const
 	{
 		return m_loadCapacityTons;
+	}
+
+	void Truck::RentTo(std::string_view renterName, std::uint32_t renterExperienceYears)
+	{
+		m_isRented = true;
+		std::cout << "[Truck] Rented #" << GetInventoryNumber()
+			<< " to " << renterName
+			<< " (experience: " << renterExperienceYears << " yrs, payload: "
+			<< m_loadCapacityTons << " t)\n";
+	}
+
+	void Truck::ReturnFromRent()
+	{
+		m_isRented = false;
+		std::cout << "[Truck] Returned #" << GetInventoryNumber() << "\n";
+	}
+
+	bool Truck::IsAvailableForRent() const
+	{
+		return !m_isRented && GetBatteryLevel() >= 20.0;
 	}
 }  // namespace rental

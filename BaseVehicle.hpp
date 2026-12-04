@@ -69,7 +69,9 @@ namespace rental
         void AddMaintenanceRecord(std::uint64_t id, std::string_view description, double cost, std::int64_t timestamp);
 
         // Метод проверки: можно ли арендовать машину (заряд >= 20%)
-        [[nodiscard]] bool CanBeRented();
+        [[nodiscard]] bool CanBeRented() const;
+
+        [[nodiscard]] std::string_view GetKind() const;
     };
 
 } // namespace rental
