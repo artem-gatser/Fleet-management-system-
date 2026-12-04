@@ -4,6 +4,13 @@
 
 namespace rental
 {
+
+	namespace
+	{
+		constexpr double kBaseTruckServiceCost = 5000.0;
+		constexpr double kServiceCostPerTon = 1200.0;
+	}
+
 	// Конструктор грузового автомобиля с параметрами
 	Truck::Truck(std::uint64_t id, std::string_view model, double batteryLevel, double mileage, double loadCapacityTons)
 		: BaseVehicle(id, model, batteryLevel, mileage)
@@ -53,7 +60,7 @@ namespace rental
 	// Расчет стоимости техобслуживания грузовика в зависимости от грузоподъемности
 	double Truck::CalculateServiceCost() const
 	{
-		return 5000.0 + (m_loadCapacityTons * 1200.0);
+		return kBaseTruckServiceCost + (m_loadCapacityTons * kServiceCostPerTon);
 	}
 
 	// Геттер грузоподъемности в тоннах

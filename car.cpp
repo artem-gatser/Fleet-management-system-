@@ -3,6 +3,13 @@
 
 namespace rental
 {
+
+    namespace
+    {
+        constexpr double kBaseCarServiceCost = 1000.0;
+        constexpr double kServiceCostPerSeat = 1200.0;
+    }
+
     // Реализация конструктора с параметрами
     Car::Car(std::uint64_t id, std::string_view model, double batteryLevel, double mileage, int passengerCapacity)
         : BaseVehicle(id, model, batteryLevel, mileage)
@@ -52,7 +59,7 @@ namespace rental
     double Car::CalculateServiceCost() const
     {
         // Расчет стоимости техобслуживания для легкового авто
-        return 1000.0 + (m_passengerCapacity * 1200.0);
+        return kBaseCarServiceCost + (m_passengerCapacity * kServiceCostPerSeat);
     }
 
     int Car::GetPassengerCapacity() const
