@@ -3,7 +3,7 @@ using System;
 namespace Rental
 {
     // Абстрактный базовый класс: нельзя создать напрямую, только через наследников
-    public abstract class BaseVehicle
+    public abstract class BaseVehicle : IComparable<BaseVehicle>
     {
         private const int MaxMaintenanceRecords = 10;
         private static int _lastVehicleSequence;
@@ -87,6 +87,18 @@ namespace Rental
 
         // Абстрактный метод: каждый наследник обязан определить своё условие аренды
         public abstract bool CanBeRented();
+
+        // Раннее связывание: метод не помечен virtual, выбор идёт по типу ссылки/переменной
+        public string GetBindingMode() => "BaseVehicle (раннее связывание)";
+
+        // Позднее связывание: выбор по фактическому типу объекта
+        public virtual string DescribeRole() => $"Транспортное средство: {Model}";
+
+        public int CompareTo(BaseVehicle other)
+        {
+            if (other == null) return 1;
+            return string.Compare(Model, other.Model, StringComparison.CurrentCulture);
+        }
 
         // Сравнение объектов по содержимому (по Id) + согласованный GetHashCode
         public override bool Equals(object obj)

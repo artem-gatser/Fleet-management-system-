@@ -19,88 +19,69 @@ namespace Rental
             // Поддержка кириллицы в консоли
             OutputEncoding = System.Text.Encoding.UTF8;
 
-            // Абстрактный класс BaseVehicle, два наследника (Car и Truck), : base(...), this, статика
-            WriteLine("ИЕРАРХИЯ, КОНСТРУКТОРЫ И СТАТИКА");
-            BaseVehicle car = new Car(101, "Tesla Model 3", 85.0, 15000.0, 5);
-            BaseVehicle truck = new Truck(201, "Volvo FH Electric", 45.0, 42000.0, 18.5);
-            BaseVehicle lowBatteryTruck = new Truck(202, "MAN eTGM", 15.0, 60000.0, 12.0);
+            // Раннее и позднее связывание (new vs override)
+            WriteLine("\nРАННЕЕ И ПОЗДНЕЕ СВЯЗЫВАНИЕ");
+            var bindingCar = new Car(301, "BMW i4", 90.0, 5000.0, 5);
+            BaseVehicle baseRef = bindingCar;
+            WriteLine($"Через BaseVehicle (GetBindingMode): {baseRef.GetBindingMode()}");
+            WriteLine($"Через Car (GetBindingMode):         {bindingCar.GetBindingMode()}");
+            WriteLine($"Через BaseVehicle (DescribeRole):   {baseRef.DescribeRole()}");
 
-            car.AddMaintenanceRecord(1, "Проверка батареи", 250.0, 1728000000);
-            truck.AddMaintenanceRecord(2, "Диагностика тормозной системы", 600.0, 1728500000);
-
-            WriteLine($"Следующий порядковый номер по статическому методу: {BaseVehicle.NextVehicleSequenceNumber()}");
-
-            // Переопределение без вызова базы (CanBeRented) и с вызовом базы (ToString -> base.ToString())
-            WriteLine("\nПЕРЕОПРЕДЕЛЕНИЕ МЕТОДОВ И SEALED");
-            WriteLine($"Car: {car}");
-            WriteLine($"Car доступен для аренды? {car.CanBeRented()}");
-
-            WriteLine($"Truck: {truck}");
-            WriteLine($"Truck доступен для аренды? {truck.CanBeRented()}");
-
-            WriteLine($"LowBatteryTruck: {lowBatteryTruck}");
-            WriteLine($"LowBatteryTruck доступен для аренды? {lowBatteryTruck.CanBeRented()}");
-
-            // Проверка аренды через RentalContract
-            WriteLine("\nОФОРМЛЕНИЕ АРЕНДЫ (RentalContract)");
-            var badContract = new RentalContract(501, "Иван", 1, car, 3, 50.0);
-            badContract.ProcessIssue();
-
-            var goodContract = new RentalContract(502, "Алексей", 5, car, 5, 50.0);
-            if (goodContract.ProcessIssue())
+            // Проверка типа во время выполнения (is и as)
+            WriteLine("\nПРОВЕРКА ТИПА (is / as)");
+            if (baseRef is IRentable)
             {
-                goodContract.CompleteContract();
+                WriteLine($"Объект {bindingCar.Model} реализует IRentable, доступен: {bindingCar.IsAvailableForRent}");
             }
 
-            // Поверхностная копия (MemberwiseClone) и глубокая копия (конструктор копирования)
-            WriteLine("\nПОВЕРХНОСТНАЯ И ГЛУБОКАЯ КОПИЯ");
-            var originalCar = new Car(103, "Hyundai Ioniq 5", 80.0, 12000.0, 5);
-            originalCar.AddMaintenanceRecord(10, "Плановый осмотр", 150.0, 1729000000);
+            IRentable rentableCar = baseRef as IRentable;
+            WriteLine($"Результат приведения через as: {(rentableCar != null ? "успешно" : "null")}");
 
-            Car shallowCopy = originalCar.ShallowCopy();
-            Car deepCopy = originalCar.DeepCopy();
-
-            WriteLine($"До добавления новой записи ТО -> оригинал: {originalCar.GetMaintenanceCount()}, " +
-                      $"поверхностная копия: {shallowCopy.GetMaintenanceCount()}, " +
-                      $"глубокая копия: {deepCopy.GetMaintenanceCount()}");
-
-            // В ShallowCopy массив _maintenanceHistory общий с оригиналом, поэтому счётчик записей ТО меняется у обоих
-            originalCar.AddMaintenanceRecord(11, "Замена тормозных колодок", 300.0, 1730000000);
-
-            WriteLine($"После добавления записи ТО в оригинал -> оригинал: {originalCar.GetMaintenanceCount()}, " +
-                      $"поверхностная копия: {shallowCopy.GetMaintenanceCount()}, " +
-                      $"глубокая копия: {deepCopy.GetMaintenanceCount()}");
-
-            // Сравнение объектов по содержимому (Equals и GetHashCode по Id)
-            WriteLine("\nСРАВНЕНИЕ ОБЪЕКТОВ ПО СОДЕРЖИМОМУ (Equals / GetHashCode)");
-            BaseVehicle sameIdCar = new Car(103, "Другое название модели", 10.0, 99999.0, 2);
-            BaseVehicle differentIdCar = new Car(104, "Kia EV6", 80.0, 12000.0, 5);
-
-            WriteLine($"Ссылка (==) originalCar и sameIdCar: {originalCar == sameIdCar}");
-            WriteLine($"Содержимое (Equals по Id) originalCar и sameIdCar: {originalCar.Equals(sameIdCar)}");
-            WriteLine($"Хэш-коды совпадают (Id = 103)? {originalCar.GetHashCode() == sameIdCar.GetHashCode()} " +
-                      $"({originalCar.GetHashCode()} vs {sameIdCar.GetHashCode()})");
-            WriteLine($"Содержимое (Equals по Id) originalCar и differentIdCar: {originalCar.Equals(differentIdCar)}");
-
-            // Значимый тип (struct) vs ссылочный тип (class)
-            WriteLine("\nЗНАЧИМЫЙ ТИП (struct)");
-            var startPoint = new GeoCoord { Latitude = 53.3498, Longitude = 83.7836 };
-            var currentPoint = startPoint;
-            currentPoint.Latitude = 55.7558;
-            WriteLine($"startPoint.Latitude: {startPoint.Latitude}, currentPoint.Latitude: {currentPoint.Latitude}");
-
-            // Освобождение ресурса через using var + сборщик мусора
-            WriteLine("\nUSING VAR И СБОРЩИК МУСОРА");
-            using (var log = new LogStream("Абонемент проката"))
+            // Сортировка через стандартный интерфейс IComparable<BaseVehicle>
+            WriteLine("\nСОРТИРОВКА ЧЕРЕЗ IComparable");
+            BaseVehicle[] fleetForSort =
             {
-                log.Write($"Выдан автомобиль: {car}");
+                new Car(302, "Volkswagen ID.4", 75.0, 14000.0, 5),
+                new Car(303, "Audi Q4 e-tron", 80.0, 9000.0, 5),
+                bindingCar
+            };
+            Array.Sort(fleetForSort);
+            foreach (var v in fleetForSort)
+            {
+                WriteLine($"  - {v.Model}");
             }
 
-            var watcher = CreateTemporaryCarWatcher();
-            WriteLine($"Временный автомобиль жив до GC.Collect()? {watcher.IsAlive}");
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            WriteLine($"Временный автомобиль жив после GC.Collect()? {watcher.IsAlive}");
+            // Конфигурирование поведения через интерфейс IRentalPricingPolicy
+            WriteLine("\nКОНФИГУРИРОВАНИЕ ПОВЕДЕНИЯ");
+            IRentalPricingPolicy policy = new StandardPricingPolicy();
+            WriteLine($"[{policy.PolicyName}] 5 дней по 4000: {policy.CalculateCost(4000.0, 5)}");
+            policy = new DiscountPricingPolicy();
+            WriteLine($"[{policy.PolicyName}] 5 дней по 4000: {policy.CalculateCost(4000.0, 5)}");
+
+            // Исключения и обязательный блок finally
+            WriteLine("\nИСКЛЮЧЕНИЯ И FINALLY");
+            int attempts = 0;
+            try
+            {
+                if (rentableCar == null)
+                {
+                    throw new RentalException("Объект не поддерживает интерфейс IRentable.");
+                }
+
+                attempts++;
+                rentableCar.RentTo("Елена", 5);
+                // Повторная выдача уже занятого авто вызовет RentalException
+                attempts++;
+                rentableCar.RentTo("Максим", 4);
+            }
+            catch (RentalException ex)
+            {
+                WriteLine($"Перехвачено исключение: {ex.Message}");
+            }
+            finally
+            {
+                WriteLine($"[finally] Проверка завершена. Всего попыток выдачи: {attempts}");
+            }
 
             WriteLine("\nДЕМОНСТРАЦИЯ ЗАВЕРШЕНА");
         }

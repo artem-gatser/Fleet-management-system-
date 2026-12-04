@@ -2,10 +2,14 @@ using System;
 
 namespace Rental
 {
-    // Класс закрыт от дальнейшего наследования через sealed
-    public sealed class Car : BaseVehicle
+    // Класс закрыт от дальнейшего наследования через sealed; наследует BaseVehicle и реализует IRentable
+    public sealed class Car : BaseVehicle, IRentable
     {
+        private bool _isRented;
+
         public int PassengerCapacity { get; }
+
+        public bool IsAvailableForRent => !_isRented && CanBeRented();
 
         public Car(ulong id, string model, double batteryLevel, double mileage, int passengerCapacity)
             : base(id, model, batteryLevel, mileage)
@@ -29,6 +33,33 @@ namespace Rental
 
         // Переопределение без вызова базового метода
         public override bool CanBeRented() => BatteryLevel >= 20.0;
+
+        // Скрывает метод базового класса (демонстрация раннего связывания в C#)
+        public new string GetBindingMode() => "Car (скрыто через new)";
+
+        // Переопределяет виртуальный метод базы (демонстрация позднего связывания)
+        public override string DescribeRole() => $"Легковой автомобиль: {Model} (мест: {PassengerCapacity})";
+
+        public void RentTo(string renterName, uint driverExperienceYears)
+        {
+            if (string.IsNullOrWhiteSpace(renterName))
+                throw new RentalException("Имя клиента не может быть пустым.");
+
+            if (driverExperienceYears < 3)
+                throw new RentalException($"Недостаточный стаж ({driverExperienceYears} лет), нужно минимум 3 года.");
+
+            if (!IsAvailableForRent)
+                throw new RentalException($"Автомобиль {Model} недоступен для аренды (занят или низкий заряд).");
+
+            _isRented = true;
+            Console.WriteLine($"[car] Выдан автомобиль {Model} клиенту {renterName}.");
+        }
+
+        public void ReturnFromRent()
+        {
+            _isRented = false;
+            Console.WriteLine($"[car] Автомобиль {Model} возвращён из аренды.");
+        }
 
         // Переопределение с вызовом метода базового класса
         public override string ToString()
