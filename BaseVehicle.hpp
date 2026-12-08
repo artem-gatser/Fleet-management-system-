@@ -4,6 +4,7 @@
 #include <string>
 #include <string_view>
 #include <memory>
+#include <iostream>
 
 namespace rental
 {
@@ -72,6 +73,21 @@ namespace rental
         [[nodiscard]] bool CanBeRented() const;
 
         [[nodiscard]] std::string_view GetKind() const;
+
+        [[nodiscard]] bool operator==(const BaseVehicle& other) const noexcept
+        {
+            return m_inventoryNumber == other.m_inventoryNumber;
+        }
+
+        [[nodiscard]] auto operator<=>(const BaseVehicle& other) const noexcept
+        {
+            return m_inventoryNumber <=> other.m_inventoryNumber;
+        }
     };
+
+    inline std::ostream& operator<<(std::ostream& out, const BaseVehicle& vehicle)
+    {
+        return out << vehicle.Describe();
+    }
 
 } // namespace rental
