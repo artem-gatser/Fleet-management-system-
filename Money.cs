@@ -5,6 +5,7 @@ namespace Rental
 {
     public readonly struct Money : IEquatable<Money>, IComparable<Money>
     {
+        private const long KopecksPerRuble = 100;
         public long Kopecks { get; }
 
         public Money(long kopecks)
@@ -17,7 +18,7 @@ namespace Rental
 
         public static Money FromRubles(long rubles, int kopecks = 0)
         {
-            return new Money(rubles * 100 + kopecks);
+            return new Money(rubles * KopecksPerRuble + kopecks);
         }
 
         public static Money operator +(Money left, Money right)
@@ -74,8 +75,8 @@ namespace Rental
                 CultureInfo.InvariantCulture,
                 "{0}{1},{2:D2} rub.",
                 sign,
-                abs / 100,
-                abs % 100);
+                abs / KopecksPerRuble,
+                abs % KopecksPerRuble);
         }
     }
 }
