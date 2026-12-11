@@ -6,6 +6,10 @@
 
 namespace rental
 {
+
+    inline constexpr std::int64_t kKopecksPerRuble = 100;
+    inline constexpr int kTwoDigitKopeckThreshold = 10;
+
     class Money
     {
     private:
@@ -15,7 +19,7 @@ namespace rental
         Money() = default;
 
         explicit Money(std::int64_t rubles, int kopecks = 0)
-            : m_kopecks{ rubles * 100 + kopecks }
+            : m_kopecks{ rubles * kKopecksPerRuble + kopecks }
         {}
 
         [[nodiscard]] std::int64_t TotalKopecks() const noexcept
@@ -64,11 +68,11 @@ namespace rental
         {
             const long long absKopecks = money.m_kopecks < 0 ? -money.m_kopecks : money.m_kopecks;
             const char* sign = money.m_kopecks < 0 ? "-" : "";
-            const long long rubles = absKopecks / 100;
-            const long long kopecks = absKopecks % 100;
+            const long long rubles = absKopecks / kKopecksPerRuble;
+            const long long kopecks = absKopecks % kKopecksPerRuble;
 
             return out << sign << rubles << ","
-                << (kopecks < 10 ? "0" : "") << kopecks << " rub.";
+                << (kopecks < kTwoDigitKopeckThreshold ? "0" : "") << kopecks << " rub.";
         }
 
     };
