@@ -1,0 +1,118 @@
+<mxfile host="app.diagrams.net" modified="2026-12-14T06:08:00.000Z" agent="draw.io" version="24.7.17" compressed="false" type="device">
+  <diagram id="class-model-fleet-rental" name="Class Diagram">
+    <mxGraphModel dx="1600" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="1120" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="note-rules" value="{plannedHours &amp;gt;= 1, actualHours &amp;gt;= 1}&#xa;{debt &amp;gt;= 0, penalty &amp;gt;= 0}" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="50" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-base-vehicle" value="&amp;lt;&amp;lt;abstract&amp;gt;&amp;gt;&#xa;BaseVehicle&#xa;- inventoryId: long&#xa;- model: string&#xa;- mileageKm: double&#xa;- energyPercent: double&#xa;- status: VehicleStatus&#xa;+ CalculateBaseRate(in hours: int): Money {query}&#xa;+ UpdateTelemetry(in mileageDelta: double, in energyPercent: double): void&#xa;+ SetStatus(in status: VehicleStatus): void&#xa;+ &lt;i&gt;DescribeDetails(): string {query}&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#f5f5f5;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="450" y="40" width="370" height="175" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-car" value="Car&#xa;- seats: int&#xa;+ DescribeDetails(): string {query}" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#f5f5f5;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="350" y="280" width="240" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-truck" value="Truck&#xa;- payloadTons: double&#xa;+ DescribeDetails(): string {query}" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#f5f5f5;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="660" y="280" width="250" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-agency" value="RentalAgency&#xa;- branchName: string&#xa;+ RegisterVehicle(in vehicle: BaseVehicle): bool&#xa;+ FindActiveRental(in inventoryId: long): RentalRecord [0..1] {query}&#xa;+ IssueRental(in client: ClientAccount, in vehicle: BaseVehicle, in hours: int, in policy: PricingPolicy): RentalRecord&#xa;+ AcceptReturn(in inventoryId: long, in actualHours: int, in mileageDelta: double, in energyPercent: double, in policy: PricingPolicy): Money" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="440" width="470" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-client" value="ClientAccount&#xa;- fullName: string&#xa;- debt: Money&#xa;+ AddDebt(in amount: Money): void&#xa;+ PayDebt(in payment: Payment): bool" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#f5f5f5;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="660" width="270" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-record" value="RentalRecord&#xa;- clientName: string&#xa;- plannedHours: int&#xa;- actualHours: int&#xa;- penalty: Money&#xa;- completed: bool&#xa;+ CalculateTotal(in policy: PricingPolicy): Money {query}&#xa;+ ApplyPenalty(in amount: Money): void&#xa;+ MarkCompleted(): void" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#f5f5f5;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="630" y="440" width="330" height="145" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-policy" value="PricingPolicy&#xa;- hourlyRate: Money&#xa;- dailyCap: Money&#xa;+ CalculateFee(in hours: int): Money {query}" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#f5f5f5;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="440" width="280" height="95" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls-payment" value="Payment&#xa;- amount: Money&#xa;- methodType: PaymentType&#xa;- referenceCode: string&#xa;+ Process(): bool" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#f5f5f5;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="630" y="660" width="280" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="link-note-rules" style="endArrow=none;dashed=1;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" edge="1" parent="1" source="note-rules" target="cls-base-vehicle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="inh-car" style="endArrow=block;endFill=0;html=1;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-car" target="cls-base-vehicle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="inh-truck" style="endArrow=block;endFill=0;html=1;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-truck" target="cls-base-vehicle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="agg-agency-vehicle" style="endArrow=none;startArrow=diamond;startFill=0;html=1;rounded=0;exitX=0.45;exitY=0;exitDx=0;exitDy=0;entryX=0.05;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-agency" target="cls-base-vehicle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-agg-v-start" value="1&#xa;парк" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="255" y="405" width="40" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-agg-v-end" value="0..*&#xa;транспорт" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="390" y="218" width="60" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="assoc-agency-client" style="endArrow=none;html=1;rounded=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-agency" target="cls-client">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-ac-start" value="1&#xa;система" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="135" y="572" width="50" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-ac-end" value="0..*&#xa;клиенты" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="135" y="625" width="50" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="comp-agency-record" style="endArrow=none;startArrow=diamond;startFill=1;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-agency" target="cls-record">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-ar-start" value="1&#xa;парк" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="535" y="472" width="40" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-ar-end" value="0..*&#xa;записи" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="580" y="472" width="45" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="assoc-record-vehicle" style="endArrow=open;html=1;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.95;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-record" target="cls-base-vehicle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-rv-start" value="0..*&#xa;аренды" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="805" y="405" width="45" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-rv-end" value="1&#xa;транспорт" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="790" y="218" width="60" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="assoc-record-policy" style="endArrow=open;html=1;rounded=0;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-record" target="cls-policy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-rp-start" value="0..*&#xa;аренды" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="965" y="455" width="45" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-rp-end" value="1&#xa;тариф" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1015" y="455" width="40" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="comp-record-payment" style="endArrow=none;startArrow=diamond;startFill=1;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-record" target="cls-payment">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-rpay-start" value="1&#xa;аренда" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="588" width="45" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-rpay-end" value="0..*&#xa;платежи" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="625" width="50" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
