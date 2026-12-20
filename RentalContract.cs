@@ -1,69 +1,98 @@
-using System;
+namespace Rental;
 
-namespace Rental
+public enum ContractState
 {
-    public enum ContractState
+    Active,
+    Completed
+}
+
+// Договор аренды (агрегация Client и BaseVehicle + стратегия IRentalPricingPolicy)
+public sealed class RentalContract
+{
+    public ulong Id { get; }
+    public Client Client { get; private set; }
+    public BaseVehicle Vehicle { get; private set; }
+    public uint PlannedDays { get; }
+    public uint ActualDays { get; private set; }
+    public uint OverdueDays => ActualDays > PlannedDays ? ActualDays - PlannedDays : 0;
+
+    public IRentalPricingPolicy PricingPolicy { get; private set; }
+    public Money BaseCost { get; private set; }
+    public Money PenaltyCost { get; private set; }
+    public Money TotalCost => BaseCost + PenaltyCost;
+    public ContractState State { get; private set; } = ContractState.Active;
+    public bool IsActive => State == ContractState.Active;
+
+    public RentalContract(
+        ulong id,
+        Client client,
+        BaseVehicle vehicle,
+        uint plannedDays,
+        IRentalPricingPolicy pricingPolicy)
     {
-        Active,
-        Completed
+        if (id == 0)
+            throw new ArgumentException("ID договора должен быть больше нуля.", nameof(id));
+        if (plannedDays == 0)
+            throw new ArgumentException("Плановый срок аренды должен быть больше нуля.", nameof(plannedDays));
+
+        Id = id;
+        Client = client ?? throw new ArgumentNullException(nameof(client));
+        Vehicle = vehicle ?? throw new ArgumentNullException(nameof(vehicle));
+        PlannedDays = plannedDays;
+        PricingPolicy = pricingPolicy ?? throw new ArgumentNullException(nameof(pricingPolicy));
+
+        BaseCost = PricingPolicy.CalculateBaseCost(Vehicle.DailyRate, PlannedDays);
+        PenaltyCost = new Money(0);
     }
 
-    public class RentalContract
+    public void SetPricingPolicy(IRentalPricingPolicy newPolicy)
     {
-        private const string Tag = "rental_contract";
+        EnsureMutable();
+        PricingPolicy = newPolicy ?? throw new ArgumentNullException(nameof(newPolicy));
+        BaseCost = PricingPolicy.CalculateBaseCost(Vehicle.DailyRate, PlannedDays);
+    }
 
-        public ulong ContractId { get; }
-        public string ClientName { get; }
-        public uint DriverExperienceYears { get; }
-        public uint RentalDays { get; }
-        public double DailyRate { get; }
-        public double TotalCost => RentalDays * DailyRate;
-        public ContractState State { get; private set; } = ContractState.Active;
+    public void ReassignClient(Client newClient)
+    {
+        EnsureMutable();
+        Client = newClient ?? throw new ArgumentNullException(nameof(newClient));
+    }
 
-        // Агрегация: ссылка на внешний объект BaseVehicle
-        private readonly BaseVehicle _targetVehicle;
+    public void ReassignVehicle(BaseVehicle newVehicle)
+    {
+        EnsureMutable();
+        Vehicle = newVehicle ?? throw new ArgumentNullException(nameof(newVehicle));
+        BaseCost = PricingPolicy.CalculateBaseCost(Vehicle.DailyRate, PlannedDays);
+    }
 
-        public RentalContract(ulong id, string clientName, uint driverExperience, BaseVehicle vehicle, uint days, double dailyRate)
-        {
-            ContractId = id;
-            ClientName = clientName;
-            DriverExperienceYears = driverExperience;
-            // Если параметр vehicle оказался null, выбрасываем исключение
-            _targetVehicle = vehicle ?? throw new ArgumentNullException(nameof(vehicle));
-            RentalDays = days;
-            DailyRate = dailyRate;
+    public Money Complete(uint actualDays)
+    {
+        EnsureMutable();
+        if (actualDays == 0)
+            throw new ArgumentException("Фактический срок аренды должен быть больше нуля.", nameof(actualDays));
 
-            Console.WriteLine($"[{Tag}] Создан договор id: {ContractId} для клиента: {ClientName}");
-        }
+        ActualDays = actualDays;
+        PenaltyCost = OverdueDays > 0
+            ? PricingPolicy.CalculateLatePenalty(Vehicle.DailyRate, OverdueDays)
+            : new Money(0);
 
-        public bool ProcessIssue()
-        {
-            if (DriverExperienceYears < 3)
-            {
-                Console.WriteLine($"[{Tag}] Отказ в аренде по договору id: {ContractId} (стаж водителя {DriverExperienceYears} лет, требуется минимум 3 года)");
-                return false;
-            }
+        State = ContractState.Completed;
+        return TotalCost;
+    }
 
-            if (!_targetVehicle.CanBeRented())
-            {
-                Console.WriteLine($"[{Tag}] Отказ в аренде: транспорт не готов к выдаче.");
-                return false;
-            }
+    private void EnsureMutable()
+    {
+        if (!IsActive)
+            throw new ContractImmutableException(Id);
+    }
 
-            State = ContractState.Active;
-            Console.WriteLine($"[{Tag}] Договор id: {ContractId} успешно оформлен и активен!");
-            return true;
-        }
+    public override string ToString()
+    {
+        string statusText = IsActive ? "Активен" : "Завершён";
+        string details = IsActive
+            ? $"план: {PlannedDays} дн. | итого: {TotalCost}"
+            : $"план: {PlannedDays} дн., факт: {ActualDays} дн., просрочка: {OverdueDays} дн. | штраф: {PenaltyCost} | итого: {TotalCost}";
 
-        public void CompleteContract()
-        {
-            State = ContractState.Completed;
-            Console.WriteLine($"[{Tag}] Договор id: {ContractId} завершен.");
-        }
-
-        public override string ToString()
-        {
-            return $"Договор #{ContractId} | Клиент: {ClientName} (Стаж: {DriverExperienceYears} лет) | Авто: {_targetVehicle.Model} | Срок: {RentalDays} дн.";
-        }
+        return $"Договор №{Id} [{statusText}] | клиент: {Client.FullName} (№{Client.Id}) | ТС: №{Vehicle.InventoryNumber} {Vehicle.Model} | {details} | тариф: {PricingPolicy.PolicyName}";
     }
 }

@@ -1,18 +1,20 @@
-using RentalFleet;
+using System.Text;
+using Rental;
 
-var fleet = new List<BaseVehicle>();
+// Поддержка кириллицы при вводе и выводе в консоли Windows
+Console.InputEncoding = Encoding.UTF8;
+Console.OutputEncoding = Encoding.UTF8;
 
-FleetDemos.RunContainersDemo(fleet);
-FleetDemos.RunAlgorithmsAndLambdasDemo(fleet);
-FleetDemos.RunPaymentSwitchDemo();
-
-var sampleRecords = new List<RentalRecord>
+try
 {
-    new("Орлов", "Toyota Camry", 6, Money.Zero, true),
-    new("Морозова", "Hyundai Ioniq 5", 14, new Money(750m), false),
-    new("Волков", "Volvo FH16 Electric", 18, Money.Zero, true)
-};
+    var system = new FleetSystem();
+    system.SeedDemoData();
 
-PolicyAndCaptureDemo.RunCaptureDemo(sampleRecords);
-PolicyAndCaptureDemo.RunPricingPolicyDemo();
-PolicyAndCaptureDemo.RunGenericReplacementDemo();
+    var ui = new ConsoleUI(system);
+    ui.Run();
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"[КРИТИЧЕСКАЯ ОШИБКА] {ex.Message}");
+    Environment.ExitCode = 1;
+}

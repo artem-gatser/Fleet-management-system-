@@ -1,82 +1,49 @@
-using System;
-using System.Globalization;
+namespace Rental;
 
-namespace Rental
+// Значимый тип для денежных сумм: хранит целое число копеек
+public readonly struct Money : IEquatable<Money>, IComparable<Money>
 {
-    public readonly struct Money : IEquatable<Money>, IComparable<Money>
+    public long Kopecks { get; }
+
+    public Money(long rubles, int kopecks = 0)
     {
-        private const long KopecksPerRuble = 100;
-        public long Kopecks { get; }
+        Kopecks = rubles * 100 + kopecks;
+    }
 
-        public Money(long kopecks)
-        {
-            Kopecks = kopecks;
-        }
+    private Money(long totalKopecks, bool fromKopecks)
+    {
+        Kopecks = totalKopecks;
+    }
 
-        // Видно всем классам в текущей сборке, но недоступно из других сборок
-        internal string DebugFormat() => $"Money[kopecks={Kopecks}]";
+    public static Money FromKopecks(long kopecks) => new(kopecks, true);
 
-        public static Money FromRubles(long rubles, int kopecks = 0)
-        {
-            return new Money(rubles * KopecksPerRuble + kopecks);
-        }
+    public Money ScaleByPercent(uint percent)
+    {
+        long scaled = (Kopecks * percent + 50) / 100;
+        return FromKopecks(scaled);
+    }
 
-        public static Money operator +(Money left, Money right)
-        {
-            return new Money(left.Kopecks + right.Kopecks);
-        }
+    public static Money operator +(Money left, Money right) => FromKopecks(left.Kopecks + right.Kopecks);
+    public static Money operator -(Money left, Money right) => FromKopecks(left.Kopecks - right.Kopecks);
+    public static Money operator *(Money price, long multiplier) => FromKopecks(price.Kopecks * multiplier);
+    public static Money operator *(long multiplier, Money price) => price * multiplier;
 
-        public static Money operator *(Money amount, int multiplier)
-        {
-            return new Money(amount.Kopecks * multiplier);
-        }
+    public static bool operator ==(Money left, Money right) => left.Kopecks == right.Kopecks;
+    public static bool operator !=(Money left, Money right) => !(left == right);
+    public static bool operator <(Money left, Money right) => left.Kopecks < right.Kopecks;
+    public static bool operator >(Money left, Money right) => left.Kopecks > right.Kopecks;
+    public static bool operator <=(Money left, Money right) => left.Kopecks <= right.Kopecks;
+    public static bool operator >=(Money left, Money right) => left.Kopecks >= right.Kopecks;
 
-        public static Money operator *(int multiplier, Money amount)
-        {
-            return new Money(amount.Kopecks * multiplier);
-        }
+    public bool Equals(Money other) => Kopecks == other.Kopecks;
+    public override bool Equals(object? obj) => obj is Money other && Equals(other);
+    public override int GetHashCode() => Kopecks.GetHashCode();
+    public int CompareTo(Money other) => Kopecks.CompareTo(other.Kopecks);
 
-        // == и != перегружаются только парой и опираются на Equals
-        public static bool operator ==(Money left, Money right)
-        {
-            return left.Equals(right);
-        }
-
-        public static bool operator !=(Money left, Money right)
-        {
-            return !left.Equals(right);
-        }
-
-        public bool Equals(Money other)
-        {
-            return Kopecks == other.Kopecks;
-        }
-
-        public override bool Equals(object? obj)
-        {
-            return obj is Money other && Equals(other);
-        }
-
-        public override int GetHashCode()
-        {
-            return Kopecks.GetHashCode();
-        }
-
-        public int CompareTo(Money other)
-        {
-            return Kopecks.CompareTo(other.Kopecks);
-        }
-
-        public override string ToString()
-        {
-            long abs = Math.Abs(Kopecks);
-            string sign = Kopecks < 0 ? "-" : string.Empty;
-            return string.Format(
-                CultureInfo.InvariantCulture,
-                "{0}{1},{2:D2} rub.",
-                sign,
-                abs / KopecksPerRuble,
-                abs % KopecksPerRuble);
-        }
+    public override string ToString()
+    {
+        long absKopecks = Math.Abs(Kopecks);
+        string sign = Kopecks < 0 ? "-" : string.Empty;
+        return $"{sign}{absKopecks / 100},{absKopecks % 100:D2} руб.";
     }
 }
