@@ -1,89 +1,38 @@
 #include "car.hpp"
-#include <iostream>
+
+#include "rental_exceptions.hpp"
 
 namespace rental
 {
 
-    namespace
-    {
-        constexpr double kBaseCarServiceCost = 1000.0;
-        constexpr double kServiceCostPerSeat = 1200.0;
-    }
-
-    // Реализация конструктора с параметрами
-    Car::Car(std::uint64_t id, std::string_view model, double batteryLevel, double mileage, int passengerCapacity)
-        : BaseVehicle(id, model, batteryLevel, mileage)
+    Car::Car(std::string_view model, double mileageKm, Money dailyRate, int passengerCapacity)
+        : BaseVehicle{ model, mileageKm, dailyRate }
         , m_passengerCapacity{ passengerCapacity }
     {
-        std::cout << "[Car] Constructor called for inventory #" << GetInventoryNumber() << "\n";
-    }
-
-    // Конструктор глубокого копирования
-    Car::Car(const Car& other)
-        : BaseVehicle(other) // Копируем базовую часть
-        , m_passengerCapacity{ other.m_passengerCapacity }
-    {
-        std::cout << "[Car] Deep copy constructor called for inventory #" << GetInventoryNumber() << "\n";
-    }
-
-    // Оператор присваивания
-    Car& Car::operator=(const Car& other)
-    {
-        if (this != &other)
+        if (m_passengerCapacity <= 0)
         {
-            BaseVehicle::operator=(other); // Базовая часть
-            m_passengerCapacity = other.m_passengerCapacity;
+            throw InvalidRentalParameterException{ "car passenger capacity must be positive" };
         }
-        return *this;
     }
 
-    // Реализация метода Clone()
     std::unique_ptr<BaseVehicle> Car::Clone() const
     {
-        return std::make_unique<Car>(*this); // Вызывает конструктор копирования
+        return std::make_unique<Car>(*this);
     }
 
-    // Реализация метода Describe
+    std::string_view Car::GetKind() const noexcept
+    {
+        return "Car";
+    }
+
+    Money Car::CalculateServiceCost() const
+    {
+        return Money{ BASE_SERVICE_RUBLES } + (Money{ RUBLES_PER_SEAT } * m_passengerCapacity);
+    }
+
     std::string Car::Describe() const
     {
-        return BaseVehicle::Describe() + ", seats " + std::to_string(m_passengerCapacity);
+        return BaseVehicle::Describe() + " | seats: " + std::to_string(m_passengerCapacity);
     }
 
-    // Деструктор
-    Car::~Car()
-    {
-        std::cout << "[Car] Destructor called for inventory #" << GetInventoryNumber() << "\n";
-    }
-
-    // Реализация чисто виртуального метода
-    double Car::CalculateServiceCost() const
-    {
-        // Расчет стоимости техобслуживания для легкового авто
-        return kBaseCarServiceCost + (m_passengerCapacity * kServiceCostPerSeat);
-    }
-
-    int Car::GetPassengerCapacity() const
-    {
-        return m_passengerCapacity;
-    }
-
-    void Car::RentTo(std::string_view renterName, std::uint32_t renterExperienceYears)
-    {
-        m_isRented = true;
-        std::cout << "[Car] Rented #" << GetInventoryNumber()
-            << " to " << renterName
-            << " (experience: " << renterExperienceYears << " yrs)\n";
-    }
-
-    void Car::ReturnFromRent()
-    {
-        m_isRented = false;
-        std::cout << "[Car] Returned #" << GetInventoryNumber() << "\n";
-    }
-
-    bool Car::IsAvailableForRent() const
-    {
-        return !m_isRented && GetBatteryLevel() >= 20.0;
-    }
-
-}  // namespace rental
+} // namespace rental

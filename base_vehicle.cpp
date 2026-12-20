@@ -1,161 +1,239 @@
-#include "BaseVehicle.hpp"
-#include <iostream>
-#include <utility>
-#include <memory>
+#include "base_vehicle.hpp"
+
+#include "rental_exceptions.hpp"
+
+#include <iomanip>
+#include <sstream>
 
 namespace rental
 {
-    // Основной конструктор
-    BaseVehicle::BaseVehicle(std::uint64_t id, std::string_view model, double batteryLevel, double mileage)
-        : m_inventoryNumber(NextInventoryNumber()) // Генерация уникального инвентарного номера
-        , m_id(id)
-        , m_model(model)
-        , m_batteryLevel(batteryLevel)
-        , m_mileage(mileage)
-        , m_maintenanceCount(0) // Инициализируем счетчик записей техобслуживания
+
+    std::string_view VehicleStatusToString(VehicleStatus status) noexcept
     {
-        // Увеличиваем счетчик при создании каждого объекта
-        ++s_totalCreatedVehicles;
-
-        std::cout << "[" << TAG << "] Created transport #" << m_inventoryNumber
-            << " (id: " << m_id << "), model: " << m_model << "\n";
-    }
-
-    // Конструктор копирования базового класса
-    BaseVehicle::BaseVehicle(const BaseVehicle& other)
-        : m_inventoryNumber(NextInventoryNumber()) // Новая копия получает новый инвентарный номер
-        , m_id(other.m_id)
-        , m_model(other.m_model)
-        , m_batteryLevel(other.m_batteryLevel)
-        , m_mileage(other.m_mileage)
-        , m_maintenanceCount(other.m_maintenanceCount)
-    {
-        ++s_totalCreatedVehicles;
-
-        // Глубокое копирование записей техобслуживания
-        for (std::size_t i = 0; i < m_maintenanceCount; ++i)
+        switch (status)
         {
-            if (other.m_maintenanceHistory[i])
-            {
-                m_maintenanceHistory[i] = std::make_unique<MaintenanceRecord>(
-                    other.m_maintenanceHistory[i]->GetId(),
-                    other.m_maintenanceHistory[i]->GetDescription(),
-                    other.m_maintenanceHistory[i]->GetCost(),
-                    other.m_maintenanceHistory[i]->GetDate()
-                );
-            }
+        case VehicleStatus::eAvailable:
+            return "Available";
+        case VehicleStatus::eRented:
+            return "Rented";
+        case VehicleStatus::eUnderInspection:
+            return "Under Inspection";
+        case VehicleStatus::eInMaintenance:
+            return "In Maintenance";
         }
+
+        return "Unknown";
     }
 
-    // Оператор копирующего присваивания базового класса
+    BaseVehicle::BaseVehicle(std::string_view model, double mileageKm, Money dailyRate)
+        : m_inventoryNumber{ NextInventoryNumber() }
+        , m_model{ model }
+        , m_mileageKm{ mileageKm }
+        , m_lastMaintenanceMileageKm{ mileageKm }
+        , m_dailyRate{ dailyRate }
+    {
+        if (m_model.empty())
+        {
+            throw InvalidRentalParameterException{ "vehicle model must not be empty" };
+        }
+
+        if (m_mileageKm < 0.0)
+        {
+            throw InvalidRentalParameterException{ "vehicle mileage must not be negative" };
+        }
+
+        if (m_dailyRate.IsNegative() || m_dailyRate.IsZero())
+        {
+            throw InvalidRentalParameterException{ "daily rental rate must be positive" };
+        }
+
+        ++s_totalCreatedVehicles;
+    }
+
+    BaseVehicle::BaseVehicle(const BaseVehicle& other)
+        : m_inventoryNumber{ NextInventoryNumber() } // Клон получает собственный инвентарный номер
+        , m_model{ other.m_model }
+        , m_mileageKm{ other.m_mileageKm }
+        , m_lastMaintenanceMileageKm{ other.m_lastMaintenanceMileageKm }
+        , m_dailyRate{ other.m_dailyRate }
+        , m_status{ other.m_status }
+        , m_maintenanceHistory{ other.m_maintenanceHistory } // Глубокое копирование вектора записей ТО
+    {
+        ++s_totalCreatedVehicles;
+    }
+
     BaseVehicle& BaseVehicle::operator=(const BaseVehicle& other)
     {
         if (this != &other)
         {
-            // m_inventoryNumber оставляем собственным уникальным номером объекта
-            m_id = other.m_id;
+            // Собственный инвентарный номер сохраняется за текущим объектом
             m_model = other.m_model;
-            m_batteryLevel = other.m_batteryLevel;
-            m_mileage = other.m_mileage;
-
-            // Очищаем текущую историю техобслуживания
-            for (std::size_t i = 0; i < 10; ++i)
-            {
-                m_maintenanceHistory[i].reset();
-            }
-
-            // Копируем записи заново
-            m_maintenanceCount = other.m_maintenanceCount;
-            for (std::size_t i = 0; i < m_maintenanceCount; ++i)
-            {
-                if (other.m_maintenanceHistory[i])
-                {
-                    m_maintenanceHistory[i] = std::make_unique<MaintenanceRecord>(
-                        other.m_maintenanceHistory[i]->GetId(),
-                        other.m_maintenanceHistory[i]->GetDescription(),
-                        other.m_maintenanceHistory[i]->GetCost(),
-                        other.m_maintenanceHistory[i]->GetDate()
-                    );
-                }
-            }
+            m_mileageKm = other.m_mileageKm;
+            m_lastMaintenanceMileageKm = other.m_lastMaintenanceMileageKm;
+            m_dailyRate = other.m_dailyRate;
+            m_status = other.m_status;
+            m_maintenanceHistory = other.m_maintenanceHistory;
         }
+
         return *this;
     }
 
-    // Генерация следующего инвентарного номера
-    int BaseVehicle::NextInventoryNumber()
+    int BaseVehicle::NextInventoryNumber() noexcept
     {
-        return ++m_lastNumber;
+        return ++s_lastInventoryNumber;
     }
 
-    // Реализация защищенного метода Header()
-    std::string BaseVehicle::Header() const
-    {
-        return "Transport #" + std::to_string(m_inventoryNumber) + " (" + m_model + ")";
-    }
-
-    // Реализация Describe()
-    std::string BaseVehicle::Describe() const
-    {
-        return Header() + ", mileage: " + std::to_string(m_mileage) + " km, energy: " + std::to_string(m_batteryLevel) + "%";
-    }
-
-    // Геттеры
-    int BaseVehicle::GetInventoryNumber() const
-    {
-        return m_inventoryNumber;
-    }
-
-    std::uint64_t BaseVehicle::GetId() const
-    {
-        return m_id;
-    }
-
-    std::string_view BaseVehicle::GetModel() const
-    {
-        return m_model;
-    }
-
-    double BaseVehicle::GetBatteryLevel() const
-    {
-        return m_batteryLevel;
-    }
-
-    double BaseVehicle::GetMileage() const
-    {
-        return m_mileage;
-    }
-
-    // Определение статического поля класса
-    std::size_t BaseVehicle::s_totalCreatedVehicles = 0;
-
-    // Реализация статического метода
-    std::size_t BaseVehicle::GetTotalCreatedVehicles()
+    std::size_t BaseVehicle::GetTotalCreatedVehicles() noexcept
     {
         return s_totalCreatedVehicles;
     }
 
-    // Метод добавления записи о техобслуживании
-    void BaseVehicle::AddMaintenanceRecord(std::uint64_t id, std::string_view description, double cost, std::int64_t timestamp)
+    std::string BaseVehicle::Header() const
     {
-        if (m_maintenanceCount < 10)
+        return "[" + std::string{ GetKind() } + " #" + std::to_string(m_inventoryNumber) + "] " + m_model;
+    }
+
+    void BaseVehicle::ValidateSpecificRentRules(const Client& /*client*/) const
+    {
+        // По умолчанию дополнительных ограничений нет; наследники переопределяют при необходимости
+    }
+
+    std::string BaseVehicle::Describe() const
+    {
+        std::ostringstream stream{};
+        stream << std::fixed << std::setprecision(1);
+        stream << Header()
+            << " | status: " << VehicleStatusToString(m_status)
+            << " | rate: " << m_dailyRate.ToString() << "/day"
+            << " | mileage: " << m_mileageKm << " km"
+            << " (since service: " << GetMileageSinceLastMaintenanceKm() << " km)";
+        return stream.str();
+    }
+
+    void BaseVehicle::ValidateForRent(const Client& client) const
+    {
+        // Правило 2: договор аренды нельзя оформить для ТС в статусах Rented, Under Inspection или In Maintenance
+        if (m_status != VehicleStatus::eAvailable)
         {
-            // Создаем одиночный unique_ptr и помещаем в фиксированный массив
-            m_maintenanceHistory[m_maintenanceCount] = std::make_unique<MaintenanceRecord>(id, description, cost, timestamp);
-            m_maintenanceCount++;
-            std::cout << "[" << TAG << "] Added maintenance record to transport #" << m_inventoryNumber << "\n";
+            throw VehicleUnavailableException{
+                Header(),
+                "current status is " + std::string{ VehicleStatusToString(m_status) } };
         }
+
+        // Правило 4: ТС с превышенным межсервисным пробегом не допускается к выдаче
+        if (NeedsMaintenance())
+        {
+            throw VehicleUnavailableException{
+                Header(),
+                "maintenance interval (10000 km) exceeded" };
+        }
+
+        // Базовая проверка безопасности: арендатор должен быть совершеннолетним
+        if (client.GetAge() < MIN_RENTER_AGE)
+        {
+            throw RentalDomainException{
+                "Client \"" + std::string{ client.GetFullName() }
+                + "\" is under minimum rental age (" + std::to_string(MIN_RENTER_AGE) + ")" };
+        }
+
+        // Шаг шаблонного метода для специфических правил конкретного типа ТС
+        ValidateSpecificRentRules(client);
     }
 
-    std::string_view BaseVehicle::GetKind() const
+    void BaseVehicle::RentTo(const Client& client)
     {
-        return "BaseVehicle";
+        // Сначала выполняем все проверки (строгая гарантия безопасности исключений)
+        ValidateForRent(client);
+        m_status = VehicleStatus::eRented;
     }
 
-    // Проверка возможности аренды (заряд >= 20%)
-    bool BaseVehicle::CanBeRented() const
+    void BaseVehicle::BeginReturnInspection()
     {
-        return m_batteryLevel >= 20.0;
+        if (m_status != VehicleStatus::eRented)
+        {
+            throw RentalDomainException{
+                Header() + " cannot begin return inspection because its status is "
+                + std::string{ VehicleStatusToString(m_status) } };
+        }
+
+        m_status = VehicleStatus::eUnderInspection;
+    }
+
+    bool BaseVehicle::IsAvailableForRent() const noexcept
+    {
+        return m_status == VehicleStatus::eAvailable && !NeedsMaintenance();
+    }
+
+    bool BaseVehicle::CompleteReturnInspection(double addedMileageKm, std::uint64_t maintenanceRecordId,
+        std::string_view inspectionDate)
+    {
+        if (m_status != VehicleStatus::eUnderInspection)
+        {
+            throw RentalDomainException{
+                Header() + " is not under inspection (current status: "
+                + std::string{ VehicleStatusToString(m_status) } + ")" };
+        }
+
+        if (addedMileageKm < 0.0)
+        {
+            throw InvalidRentalParameterException{ "added mileage must not be negative" };
+        }
+
+        m_mileageKm += addedMileageKm;
+
+        // Правило 4: при превышении межсервисного интервала 10 000 км ТС обязано перейти на ТО
+        if (NeedsMaintenance())
+        {
+            m_status = VehicleStatus::eInMaintenance;
+            m_maintenanceHistory.emplace_back(
+                maintenanceRecordId,
+                "Scheduled maintenance after exceeding 10000 km service interval",
+                CalculateServiceCost(),
+                inspectionDate);
+            return true;
+        }
+
+        m_status = VehicleStatus::eAvailable;
+        return false;
+    }
+
+    void BaseVehicle::SendToMaintenance(std::uint64_t recordId, std::string_view workDescription,
+        Money cost, std::string_view date)
+    {
+        if (m_status == VehicleStatus::eRented)
+        {
+            throw RentalDomainException{
+                Header() + " cannot be sent to maintenance while rented" };
+        }
+
+        // Сначала формируем запись (проверка параметров до изменения состояния — строгая гарантия)
+        MaintenanceRecord record{ recordId, workDescription, cost, date };
+        m_maintenanceHistory.push_back(std::move(record));
+        m_status = VehicleStatus::eInMaintenance;
+    }
+
+    void BaseVehicle::CompleteMaintenance()
+    {
+        if (m_status != VehicleStatus::eInMaintenance)
+        {
+            throw RentalDomainException{
+                Header() + " is not in maintenance (current status: "
+                + std::string{ VehicleStatusToString(m_status) } + ")" };
+        }
+
+        // Фиксируем новый базовый пробег после выполнения обслуживания и открываем ТС для аренды
+        m_lastMaintenanceMileageKm = m_mileageKm;
+        m_status = VehicleStatus::eAvailable;
+    }
+
+    bool BaseVehicle::NeedsMaintenance() const noexcept
+    {
+        return GetMileageSinceLastMaintenanceKm() > MAINTENANCE_INTERVAL_KM;
+    }
+
+    std::ostream& operator<<(std::ostream& out, const BaseVehicle& vehicle)
+    {
+        return out << vehicle.Describe();
     }
 
 } // namespace rental

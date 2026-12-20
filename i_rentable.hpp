@@ -1,17 +1,24 @@
 #pragma once
 
-#include <cstdint>
-#include <string_view>
+#include "client.hpp"
 
 namespace rental
 {
-	class IRentable
-	{
-	public:
-		virtual ~IRentable() = default;
 
-		virtual void RentTo(std::string_view renterName, std::uint32_t renterExperienceYears) = 0;
-		virtual void ReturnFromRent() = 0;
-		virtual bool IsAvailableForRent() const = 0;
-	};
+    // Контракт объекта, который может быть выдан в аренду клиенту и возвращён на проверку
+    class IRentable
+    {
+    public:
+        virtual ~IRentable() = default;
+
+        // Выдаёт объект в аренду клиенту после проверки всех бизнес-правил
+        virtual void RentTo(const Client& client) = 0;
+
+        // Переводит возвращённый объект в состояние приёмочной проверки
+        virtual void BeginReturnInspection() = 0;
+
+        // Возвращает true, если объект прямо сейчас готов к выдаче в аренду
+        [[nodiscard]] virtual bool IsAvailableForRent() const noexcept = 0;
+    };
+
 } // namespace rental
