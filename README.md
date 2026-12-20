@@ -1,9 +1,12 @@
-# Fleet management system
-# Проект: Система управления автопарком
+# Система управления автопарком (Fleet Management System)
+
 ## Разработчик
-Гацер А. С.
-## Сборка и запуск (C++)
-g++ -std=c++20 -Wall -Wextra main.cpp BaseVehicle.cpp maintenance_record.cpp rental_contract.cpp car.cpp truck.cpp FleetAlgorithms.cpp FleetContainers.cpp GenericLambdaDemo.cpp LambdaAlgorithms.cpp LambdaCapture.cpp PaymentVariant.cpp RentalPricingPolicy.cpp -o app
+Гацер А. С., группа ПИ-53
+
+## Сборка и запуск (C++20)
+
+```bash
+g++ -std=c++20 -Wall -Wextra main.cpp base_vehicle.cpp car.cpp truck.cpp electric_car.cpp client.cpp maintenance_record.cpp rental_contract.cpp fleet_system.cpp console_ui.cpp -o app
 ./app
 
 ## Сборка и запуск (C#)

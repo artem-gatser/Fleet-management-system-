@@ -1,91 +1,58 @@
 #include "truck.hpp"
-#include <iostream>
-#include <memory>
+
+#include "rental_exceptions.hpp"
+
+#include <cmath>
+#include <iomanip>
+#include <sstream>
 
 namespace rental
 {
 
-	namespace
-	{
-		constexpr double kBaseTruckServiceCost = 5000.0;
-		constexpr double kServiceCostPerTon = 1200.0;
-	}
+    Truck::Truck(std::string_view model, double mileageKm, Money dailyRate, double loadCapacityTons)
+        : BaseVehicle{ model, mileageKm, dailyRate }
+        , m_loadCapacityTons{ loadCapacityTons }
+    {
+        if (m_loadCapacityTons <= 0.0)
+        {
+            throw InvalidRentalParameterException{ "truck load capacity must be positive" };
+        }
+    }
 
-	// Конструктор грузового автомобиля с параметрами
-	Truck::Truck(std::uint64_t id, std::string_view model, double batteryLevel, double mileage, double loadCapacityTons)
-		: BaseVehicle(id, model, batteryLevel, mileage)
-		, m_loadCapacityTons{ loadCapacityTons }
-	{
-		std::cout << "[Truck] Constructor called for inventory #" << GetInventoryNumber() << "\n";
-	}
+    void Truck::ValidateSpecificRentRules(const Client& client) const
+    {
+        // Правило 1: грузовой автомобиль не может быть выдан клиенту со стажем менее 3 лет
+        if (client.GetDriverExperienceYears() < MIN_DRIVER_EXPERIENCE_YEARS)
+        {
+            throw InsufficientExperienceException{
+                client.GetFullName(),
+                client.GetDriverExperienceYears(),
+                MIN_DRIVER_EXPERIENCE_YEARS };
+        }
+    }
 
-	// Конструктор глубокого копирования (история ТО уже глубоко копируется в BaseVehicle)
-	Truck::Truck(const Truck& other)
-		: BaseVehicle(other)
-		, m_loadCapacityTons{ other.m_loadCapacityTons }
-	{
-		std::cout << "[Truck] Deep copy constructor called for inventory #" << GetInventoryNumber() << "\n";
-	}
+    std::unique_ptr<BaseVehicle> Truck::Clone() const
+    {
+        return std::make_unique<Truck>(*this);
+    }
 
-	// Оператор копирующего присваивания (история ТО обновляется в BaseVehicle::operator=)
-	Truck& Truck::operator=(const Truck& other)
-	{
-		if (this != &other)
-		{
-			BaseVehicle::operator=(other);
-			m_loadCapacityTons = other.m_loadCapacityTons;
-		}
-		return *this;
-	}
+    std::string_view Truck::GetKind() const noexcept
+    {
+        return "Truck";
+    }
 
-	// Деструктор грузового автомобиля
-	Truck::~Truck()
-	{
-		std::cout << "[Truck] Destructor called for inventory #" << GetInventoryNumber() << "\n";
-	}
+    Money Truck::CalculateServiceCost() const
+    {
+        const auto tonnageKopecks = static_cast<std::int64_t>(std::llround(m_loadCapacityTons * KOPECKS_PER_TON));
+        return Money{ BASE_SERVICE_RUBLES } + Money::FromKopecks(tonnageKopecks);
+    }
 
-	// Полиморфное описание грузового автомобиля
-	std::string Truck::Describe() const
-	{
-		return "[TRUCK #" + std::to_string(GetInventoryNumber()) + "] Model: " +
-			std::string(GetModel()) + ", payload: " + std::to_string(m_loadCapacityTons) + " t";
-	}
+    std::string Truck::Describe() const
+    {
+        std::ostringstream stream{};
+        stream << std::fixed << std::setprecision(1);
+        stream << BaseVehicle::Describe() << " | payload: " << m_loadCapacityTons << " t";
+        return stream.str();
+    }
 
-	// Полиморфное клонирование объекта через конструктор копирования
-	std::unique_ptr<BaseVehicle> Truck::Clone() const
-	{
-		return std::make_unique<Truck>(*this);
-	}
-
-	// Расчет стоимости техобслуживания грузовика в зависимости от грузоподъемности
-	double Truck::CalculateServiceCost() const
-	{
-		return kBaseTruckServiceCost + (m_loadCapacityTons * kServiceCostPerTon);
-	}
-
-	// Геттер грузоподъемности в тоннах
-	double Truck::GetLoadCapacityTons() const
-	{
-		return m_loadCapacityTons;
-	}
-
-	void Truck::RentTo(std::string_view renterName, std::uint32_t renterExperienceYears)
-	{
-		m_isRented = true;
-		std::cout << "[Truck] Rented #" << GetInventoryNumber()
-			<< " to " << renterName
-			<< " (experience: " << renterExperienceYears << " yrs, payload: "
-			<< m_loadCapacityTons << " t)\n";
-	}
-
-	void Truck::ReturnFromRent()
-	{
-		m_isRented = false;
-		std::cout << "[Truck] Returned #" << GetInventoryNumber() << "\n";
-	}
-
-	bool Truck::IsAvailableForRent() const
-	{
-		return !m_isRented && GetBatteryLevel() >= 20.0;
-	}
-}  // namespace rental
+} // namespace rental

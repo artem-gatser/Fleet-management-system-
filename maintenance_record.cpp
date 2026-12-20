@@ -1,23 +1,43 @@
 #include "maintenance_record.hpp"
-#include <iostream>
+
+#include "rental_exceptions.hpp"
 
 namespace rental
 {
-    // Определяем конструктор с параметрами
-    MaintenanceRecord::MaintenanceRecord(std::uint64_t id, std::string_view description, double cost, std::int64_t timestamp)
+
+    MaintenanceRecord::MaintenanceRecord(std::uint64_t id, std::string_view workDescription, Money cost,
+        std::string_view date)
         : m_id{ id }
-        , m_workDescription{ description }
+        , m_workDescription{ workDescription }
         , m_cost{ cost }
-        , m_dateTimestamp{ timestamp }
+        , m_date{ date }
     {
-        std::cout << "[" << TAG << "] Created maintenance record id: " << m_id
-            << ", cost: " << m_cost << "\n";
+        // Проверяем корректность описания, стоимости и даты перед завершением создания объекта
+        if (m_workDescription.empty())
+        {
+            throw InvalidRentalParameterException{ "maintenance work description must not be empty" };
+        }
+
+        if (m_cost.IsNegative())
+        {
+            throw InvalidRentalParameterException{ "maintenance cost must not be negative" };
+        }
+
+        if (m_date.empty())
+        {
+            throw InvalidRentalParameterException{ "maintenance date must not be empty" };
+        }
     }
 
-    // Определяем деструктор
-    MaintenanceRecord::~MaintenanceRecord()
+    std::string MaintenanceRecord::Describe() const
     {
-        std::cout << "[" << TAG << "] Destroyed maintenance record id: " << m_id << "\n";
+        return "Maintenance #" + std::to_string(m_id) + " [" + m_date + "]: " + m_workDescription
+            + " - " + m_cost.ToString();
+    }
+
+    std::ostream& operator<<(std::ostream& out, const MaintenanceRecord& record)
+    {
+        return out << record.Describe();
     }
 
 } // namespace rental

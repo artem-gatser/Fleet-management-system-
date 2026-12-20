@@ -1,37 +1,36 @@
 #pragma once
 
-#include "BaseVehicle.hpp"
+#include "base_vehicle.hpp"
+
+#include <algorithm>
 #include <memory>
+#include <span>
 #include <string_view>
-#include <vector>
 
 namespace rental
 {
-    using VehicleFleet = std::vector<std::unique_ptr<BaseVehicle>>;
 
-    // Поиск по модели транспорта
-    inline const BaseVehicle* FindVehicle(const VehicleFleet& fleet, std::string_view model)
+    // Статический полиморфизм (перегрузка функций, ЛР 6) + std::span и std::ranges (ЛР 7).
+    // Поиск транспортного средства по уникальному инвентарному номеру.
+    [[nodiscard]] inline std::shared_ptr<BaseVehicle> FindVehicle(
+        std::span<const std::shared_ptr<BaseVehicle>> fleet, int inventoryNumber)
     {
-        for (const auto& vehicle : fleet)
-        {
-            if (vehicle && vehicle->GetModel() == model)
-            {
-                return vehicle.get();
-            }
-        }
-        return nullptr;
+        const auto it = std::ranges::find_if(fleet, [inventoryNumber](const auto& vehicle) {
+            return vehicle && vehicle->GetInventoryNumber() == inventoryNumber;
+            });
+
+        return (it != fleet.end()) ? *it : nullptr;
     }
 
-    // Поиск по инвентарному номеру
-    inline const BaseVehicle* FindVehicle(const VehicleFleet& fleet, int inventoryNumber)
+    // Перегрузка: поиск первого транспортного средства по названию модели.
+    [[nodiscard]] inline std::shared_ptr<BaseVehicle> FindVehicle(
+        std::span<const std::shared_ptr<BaseVehicle>> fleet, std::string_view model)
     {
-        for (const auto& vehicle : fleet)
-        {
-            if (vehicle && vehicle->GetInventoryNumber() == inventoryNumber)
-            {
-                return vehicle.get();
-            }
-        }
-        return nullptr;
+        const auto it = std::ranges::find_if(fleet, [model](const auto& vehicle) {
+            return vehicle && vehicle->GetModel() == model;
+            });
+
+        return (it != fleet.end()) ? *it : nullptr;
     }
+
 } // namespace rental

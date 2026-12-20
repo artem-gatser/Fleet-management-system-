@@ -1,73 +1,69 @@
 #pragma once
 
+#include "money.hpp"
+
 #include <cstdint>
+#include <ostream>
 #include <string>
 #include <string_view>
 
 namespace rental
 {
 
+    // Запись о проведённом техническом обслуживании транспортного средства.
+    // Является частью сущности BaseVehicle (отношение композиции).
     class MaintenanceRecord
     {
     private:
-        static constexpr auto TAG = "maintenance_record";
-        static constexpr auto BASE_DESC = "Regular Maintenance";
-
-    protected:
-        std::uint64_t m_id{ 0 };
-        std::string m_workDescription{ BASE_DESC };
-        double m_cost{ 0.0 };
-        std::int64_t m_dateTimestamp{ 0 };
+        std::uint64_t m_id{ 0 };         // Уникальный идентификатор записи о ТО
+        std::string m_workDescription{}; // Описание выполненных работ (без детализации запчастей)
+        Money m_cost{};                  // Общая стоимость проведения ТО
+        std::string m_date{};            // Дата проведения работ (например, "2026-12-17")
 
     public:
-        // Конструктор по умолчанию (разрешен)
-        MaintenanceRecord() = default;
+        // Конструктор с валидацией входных параметров
+        MaintenanceRecord(std::uint64_t id, std::string_view workDescription, Money cost, std::string_view date);
 
-        // Конструктор с параметрами (функция создания объекта)
-        MaintenanceRecord(std::uint64_t id, std::string_view description, double cost, std::int64_t timestamp);
+        // Создание пустой невалидной записи запрещено; копирование и перемещение разрешены (правило нуля)
+        MaintenanceRecord() = delete;
+        MaintenanceRecord(const MaintenanceRecord&) = default;
+        MaintenanceRecord(MaintenanceRecord&&) noexcept = default;
+        MaintenanceRecord& operator=(const MaintenanceRecord&) = default;
+        MaintenanceRecord& operator=(MaintenanceRecord&&) noexcept = default;
+        ~MaintenanceRecord() = default;
 
-        // Запрещаем только копирование
-        MaintenanceRecord(const MaintenanceRecord&) = delete;
-        MaintenanceRecord& operator=(const MaintenanceRecord&) = delete;
-
-        // Разрешаем перемещение в памяти
-        MaintenanceRecord(MaintenanceRecord&&) = default;
-        MaintenanceRecord& operator=(MaintenanceRecord&&) = default;
-
-        // Деструктор (функция уничтожения объекта)
-        ~MaintenanceRecord();
-
-        // Геттеры (получение значений)
-        [[nodiscard]] std::uint64_t GetId()
+        // Геттеры полей записи о ТО
+        [[nodiscard]] std::uint64_t GetId() const noexcept
         {
             return m_id;
         }
 
-        [[nodiscard]] std::string_view GetDescription()
+        [[nodiscard]] std::string_view GetDescription() const noexcept
         {
             return m_workDescription;
         }
 
-        [[nodiscard]] double GetCost()
+        [[nodiscard]] Money GetCost() const noexcept
         {
             return m_cost;
         }
 
-        [[nodiscard]] std::int64_t GetDate()
+        [[nodiscard]] std::string_view GetDate() const noexcept
         {
-            return m_dateTimestamp;
+            return m_date;
         }
 
-        // Сеттеры (изменение значений)
-        void SetDescription(std::string_view description)
-        {
-            m_workDescription = std::string(description);
-        }
+        // Формирует краткое текстовое описание записи о ТО
+        [[nodiscard]] std::string Describe() const;
 
-        void SetCost(double cost)
+        // Сравнение записей по идентификатору
+        [[nodiscard]] bool operator==(const MaintenanceRecord& other) const noexcept
         {
-            m_cost = cost;
+            return m_id == other.m_id;
         }
     };
+
+    // Оператор вывода записи о ТО в поток
+    std::ostream& operator<<(std::ostream& out, const MaintenanceRecord& record);
 
 } // namespace rental
