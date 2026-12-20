@@ -1,66 +1,42 @@
-using System;
-using System.Collections.Generic;
+namespace Rental;
 
-namespace Rental
+// Обобщённый каталог арендуемых объектов
+public sealed class RentalCatalog<T> where T : IRentable
 {
-    public class RentalCatalog<T> where T : IRentable
+    private readonly List<T> _items = new();
+
+    public string Name { get; }
+    public int Count => _items.Count;
+    public IReadOnlyList<T> Items => _items;
+    public T this[int index] => _items[index];
+
+    public RentalCatalog(string name)
     {
-        private readonly List<T> _items = new();
+        Name = name ?? throw new ArgumentNullException(nameof(name));
+    }
 
-        public string Name { get; }
+    public void Add(T item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        _items.Add(item);
+    }
 
-        public RentalCatalog(string name)
+    public int CountAvailable() => _items.Count(item => item.IsAvailableForRent);
+
+    public List<T> ReleaseAll()
+    {
+        var released = new List<T>(_items);
+        _items.Clear();
+        return released;
+    }
+
+    // Обобщённый метод внутри обобщённого класса со своим параметром типа U
+    public void TakeAllFrom<U>(RentalCatalog<U> source) where U : T
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        foreach (U item in source.ReleaseAll())
         {
-            Name = name ?? throw new ArgumentNullException(nameof(name));
-        }
-
-        public int Count => _items.Count;
-
-        public T this[int index] => _items[index];
-
-        public void Add(T item)
-        {
-            if (item == null)
-            {
-                throw new ArgumentNullException(nameof(item));
-            }
-
             _items.Add(item);
-        }
-
-        public int CountAvailable()
-        {
-            int available = 0;
-            foreach (var item in _items)
-            {
-                if (item.IsAvailableForRent)
-                {
-                    available++;
-                }
-            }
-
-            return available;
-        }
-
-        public List<T> ReleaseAll()
-        {
-            var released = new List<T>(_items);
-            _items.Clear();
-            return released;
-        }
-
-        // Обобщённый метод внутри обобщённого класса со своим параметром типа U
-        public void TakeAllFrom<U>(RentalCatalog<U> source) where U : T
-        {
-            if (source == null)
-            {
-                throw new ArgumentNullException(nameof(source));
-            }
-
-            foreach (U item in source.ReleaseAll())
-            {
-                _items.Add(item);
-            }
         }
     }
 }

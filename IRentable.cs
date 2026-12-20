@@ -1,11 +1,8 @@
-using System;
+namespace Rental;
 
-namespace Rental
+public interface IRentable
 {
-    public interface IRentable
-    {
-        bool IsAvailableForRent { get; }
-        void RentTo(string renterName, uint driverExperienceYears);
-        void ReturnFromRent();
-    }
+    bool IsAvailableForRent { get; }
+    void RentTo(Client client);
+    void BeginReturnInspection();
 }
